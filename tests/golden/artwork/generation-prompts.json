@@ -1,0 +1,38 @@
+{
+  "tool": "Built-in image_gen",
+  "requested_source_pixels": [
+    6144,
+    6144
+  ],
+  "artworks": [
+    {
+      "name": "alpine-dawn",
+      "native_master": "originals/alpine-dawn.png",
+      "source": "../sources/alpine-dawn.webp",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium phone and tablet wallpaper; square master for many aspect-ratio crops.\nPrimary request: Create a refined artistic landscape of a tranquil alpine lake at dawn, layered mountain silhouettes, gentle mist, delicate clouds and painterly reflections. A polished digital painting with natural atmospheric depth, softly controlled contrast and subtle fine detail, suitable as an elegant everyday device background.\nComposition: one continuous square artwork filling the entire canvas. Make the central vertical strip a beautiful portrait wallpaper and the central horizontal strip a beautiful landscape wallpaper. Keep the main mountain group and its reflection within the central region, with graceful scenery extending across every edge. Broad calm areas should remain usable behind icons and a clock; avoid placing a crucial tiny subject at an edge. Both tightly cropped detail views and wider tablet views should look intentional.\nConstraints: high-resolution square image at the highest available native resolution, intended for a final 6144 by 6144 source. No text, lettering, logos, signatures, watermarks, borders, device mockups, UI, collage panels or grids. The artwork itself only. Opaque background.",
+      "native_pixels": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "flowing-landscape",
+      "native_master": "originals/flowing-landscape.png",
+      "source": "../sources/flowing-landscape.webp",
+      "prompt": "Use case: stylized-concept.\nAsset type: premium phone and tablet wallpaper; square master for many aspect-ratio crops.\nPrimary request: Create sophisticated abstract landscape art made of broad flowing dune-like and silk-like organic forms, overlapping soft sculpted contours, gentle atmospheric gradients and carefully restrained surface detail. It should feel like a finished gallery-quality digital artwork and a calm, tasteful everyday device background.\nComposition: a single continuous square composition with visual rhythm across the whole image. Place the strongest flowing forms around the central area so the central vertical strip, central horizontal strip, square crop, and wider tablet crops each feel complete. Include both quiet negative space for icons and interesting contour detail for tighter crops. Avoid a tiny isolated focal object, excessive grain, harsh busy patterns or details that depend on the full square remaining visible.\nConstraints: high-resolution square image at the highest available native resolution, intended for a final 6144 by 6144 source. No text, lettering, logos, signatures, watermarks, borders, device frames, UI, collage panels or grids. The artwork itself only. Opaque background.",
+      "native_pixels": [
+        1254,
+        1254
+      ]
+    }
+  ],
+  "normalization": {
+    "resampler": "RasterUtility automatic (Catmull-Rom upsampling)",
+    "output_format": "lossless WebP",
+    "output_pixels": [
+      6144,
+      6144
+    ],
+    "note": "Upscaled from the retained generated masters; not native 6144-pixel generation."
+  }
+}

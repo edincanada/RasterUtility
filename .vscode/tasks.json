@@ -1,0 +1,295 @@
+/*
+ * Copyright 2026 Ed Arvelaez
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "RasterUtility: Configure debug",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "debug"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Build debug",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "build",
+        "--preset",
+        "debug"
+      ],
+      "dependsOn": "RasterUtility: Configure debug",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc",
+        "$msCompile"
+      ]
+    },
+    {
+      "label": "RasterUtility: Unit tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "unit",
+        "--preset",
+        "debug"
+      ],
+      "dependsOn": "RasterUtility: Build debug",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Integration tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "integration",
+        "--preset",
+        "debug"
+      ],
+      "dependsOn": "RasterUtility: Build debug",
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Artistic wallpaper tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "artwork",
+        "--preset",
+        "debug"
+      ],
+      "dependsOn": "RasterUtility: Build debug",
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Configure coverage",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "coverage"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Coverage",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "coverage",
+        "--preset",
+        "coverage"
+      ],
+      "dependsOn": "RasterUtility: Configure coverage",
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Configure Android ARM64",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "android-arm64"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Build Android ARM64",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "build",
+        "--preset",
+        "android-arm64"
+      ],
+      "dependsOn": "RasterUtility: Configure Android ARM64",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "RasterUtility: Configure iOS device",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "ios-arm64"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Build iOS device",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "build",
+        "--preset",
+        "ios-arm64"
+      ],
+      "dependsOn": "RasterUtility: Configure iOS device",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "RasterUtility: Configure iOS simulator",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "ios-simulator"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Build iOS simulator",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "build",
+        "--preset",
+        "ios-simulator"
+      ],
+      "dependsOn": "RasterUtility: Configure iOS simulator",
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "RasterUtility: Configure core only",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "core"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Build core only",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "build",
+        "--preset",
+        "core"
+      ],
+      "dependsOn": "RasterUtility: Configure core only",
+      "problemMatcher": [
+        "$gcc",
+        "$msCompile"
+      ]
+    },
+    {
+      "label": "RasterUtility: Configure release",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "release"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Package static bundle",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "package",
+        "--preset",
+        "release"
+      ],
+      "dependsOn": "RasterUtility: Configure release",
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Verify binary packages",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/verify_packages.py",
+        "--build-dir",
+        "build/release",
+        "--build-type",
+        "Release"
+      ],
+      "dependsOn": "RasterUtility: Configure release",
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Configure shared distribution",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "configure",
+        "--preset",
+        "release-shared"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "RasterUtility: Verify shared distribution",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/verify_packages.py",
+        "--build-dir",
+        "build/release-shared",
+        "--build-type",
+        "Release"
+      ],
+      "dependsOn": "RasterUtility: Configure shared distribution",
+      "problemMatcher": []
+    }
+  ]
+}

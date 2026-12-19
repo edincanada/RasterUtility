@@ -1,0 +1,157 @@
+# Copyright 2026 Ed Arvelaez
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Build and test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        preset: [release, release-shared]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "cmake>=4,<5" ninja
+      - run: python scripts/build_api_docs.py --check
+      - run: python -m unittest discover -s scripts/tests
+      - run: python scripts/dev.py configure --preset ${{ matrix.preset }}
+      - run: python scripts/dev.py build --preset ${{ matrix.preset }}
+      - run: python scripts/dev.py test --preset ${{ matrix.preset }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-failures-${{ matrix.os }}-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/golden-failures
+          if-no-files-found: ignore
+      - run: python scripts/verify_packages.py --build-dir build/${{ matrix.preset }} --build-type Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-packages-${{ matrix.os }}-${{ matrix.preset }}
+          path: |
+            build/${{ matrix.preset }}/*-STATIC.zip
+            build/${{ matrix.preset }}/*-SHARED.zip
+            build/${{ matrix.preset }}/*-AdapterSources.zip
+          if-no-files-found: error
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "cmake>=4,<5" ninja
+      - run: python scripts/dev.py configure --preset core
+      - run: python scripts/dev.py build --preset core
+      - run: python scripts/dev.py install --preset core
+      - run: python scripts/verify_install.py --prefix build/install/core --output build/core-consumer --core-only --build-type Release
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "cmake>=4,<5" ninja
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm
+      - run: python scripts/dev.py configure --preset coverage
+      - run: python scripts/dev.py coverage --preset coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: build/coverage/coverage
+  android:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [arm64, x64]
+        variant: ['', '-shared']
+        include:
+          - architecture: arm64
+            abi: arm64-v8a
+          - architecture: x64
+            abi: x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+      - run: python -m pip install "cmake>=4,<5" ninja
+      - run: python scripts/dev.py configure --preset android-${{ matrix.architecture }}${{ matrix.variant }}
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+      - run: python scripts/dev.py build --preset android-${{ matrix.architecture }}${{ matrix.variant }}
+      - name: Verify archives and link relocated Android consumers
+        run: >-
+          python scripts/verify_packages.py --build-dir build/android-${{ matrix.architecture }}${{ matrix.variant }}
+          --build-type Release --build-only
+          --cmake-arg=-DCMAKE_TOOLCHAIN_FILE=${{ steps.ndk.outputs.ndk-path }}/build/cmake/android.toolchain.cmake
+          --cmake-arg=-DANDROID_ABI=${{ matrix.abi }} --cmake-arg=-DANDROID_PLATFORM=android-24
+          --cmake-arg=-DANDROID_STL=c++_static
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-packages-android-${{ matrix.architecture }}${{ matrix.variant }}
+          path: build/android-${{ matrix.architecture }}${{ matrix.variant }}/*.zip
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ios-arm64, ios-simulator]
+        variant: ['', '-shared']
+        include:
+          - target: ios-arm64
+            sdk: iphoneos
+          - target: ios-simulator
+            sdk: iphonesimulator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "cmake>=4,<5" ninja
+      - run: python scripts/dev.py configure --preset ${{ matrix.target }}${{ matrix.variant }}
+      - run: python scripts/dev.py build --preset ${{ matrix.target }}${{ matrix.variant }}
+      - name: Verify archives and link relocated iOS consumers
+        run: >-
+          python scripts/verify_packages.py --build-dir build/${{ matrix.target }}${{ matrix.variant }}
+          --build-type Release --build-only
+          --cmake-arg=-DCMAKE_SYSTEM_NAME=iOS --cmake-arg=-DCMAKE_OSX_SYSROOT=${{ matrix.sdk }}
+          --cmake-arg=-DCMAKE_OSX_ARCHITECTURES=arm64 --cmake-arg=-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          --cmake-arg=-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-packages-${{ matrix.target }}${{ matrix.variant }}
+          path: build/${{ matrix.target }}${{ matrix.variant }}/*.zip
+          if-no-files-found: error

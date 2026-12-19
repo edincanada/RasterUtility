@@ -1,0 +1,8 @@
+{
+  "version": "@PROJECT_VERSION@",
+  "source_commit": "@RASTERUTILITY_SOURCE_COMMIT@",
+  "distribution": "@manifest_distribution@",
+  "system": "@manifest_system@",
+  "architecture": "@manifest_arch@",
+  "configuration": "@manifest_config@"
+}

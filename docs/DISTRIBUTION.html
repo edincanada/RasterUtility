@@ -1,0 +1,84 @@
+<!--
+Copyright 2026 Ed Arvelaez
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RasterUtility documentation</title><style>body{font:16px/1.6 system-ui;margin:0;color:#1f2937;background:#fff}nav{padding:24px;background:#f3f4f6}main{max-width:980px;margin:auto;padding:32px}h2{margin-top:2em;border-bottom:1px solid #ddd}a{color:#0759a7}pre{overflow:auto;padding:18px;background:#f3f4f6;border-radius:6px}code{font-family:ui-monospace,monospace;font-size:.9em}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:9px;text-align:left}.table{overflow:auto}nav ul{columns:2}h1,h2,h3{line-height:1.3}</style></head><body><nav><a href="API.html">API reference</a> · <a href="DISTRIBUTION.html">Binary distribution</a><ul><li><a href="#build-and-package">Build and package</a></li><li><a href="#consume-the-static-bundle">Consume the static bundle</a></li><li><a href="#consume-the-shared-core-with-application-adapters">Consume the shared core with application adapters</a></li><li><a href="#compile-the-optional-default-adapters">Compile the optional default adapters</a></li><li><a href="#tests-and-supported-platforms">Tests and supported platforms</a></li><li><a href="#ci-and-publication-to-the-release-repository">CI and publication to the release repository</a></li></ul></nav><main><h1 id="binary-and-source-distribution">Binary and source distribution</h1>
+<p>RasterUtility offers two distributions with the same C++20 API and image behavior:</p>
+<div class="table"><table><tbody>
+<tr><th>Distribution</th><th>Contents</th><th>Consumer responsibility</th></tr>
+<tr><td>STATIC</td><td>One <code>rasterutility.lib</code> or <code>librasterutility.a</code> containing the core, default adapters, stb, WebP, SharpYUV, LunaSVG and PlutoVG implementation objects. Public headers, CMake packages and backend licenses are included.</td><td>Link the archive using a compatible C++ toolchain and system runtime. No imaging dependency packages are required.</td></tr>
+<tr><td>SHARED</td><td><code>rasterutility.dll</code> plus its import library, <code>librasterutility.so</code>, or <code>librasterutility.dylib</code>; core headers and CMake package. Contains image storage, cropping, validation, bounded file operations and the four adapter interfaces.</td><td>Implement the interfaces used by the application and pass them explicitly. Deploy the shared library.</td></tr>
+<tr><td>AdapterSources (optional with SHARED)</td><td>Default adapter <code>.cpp</code> files, a private validation header, <code>adapters.hpp</code>, and a CMake build helper. No third-party sources, headers or compiled libraries.</td><td>Supply and manage WebP, LunaSVG/PlutoVG and stb dependencies, then compile these adapter sources in the consumer build.</td></tr>
+</tbody></table></div>
+<p>“No dependencies” for the shared core means no third-party imaging libraries. Both distributions still use the target platform&#x27;s C/C++ runtime and operating system. The STATIC target carries system thread/math/dynamic-loader link flags where needed. The bundled archive does not isolate or rename upstream symbols; linking other copies of the same backends can increase size or cause symbol/version conflicts. Use the SHARED interfaces when the application must control or share its backends.</p>
+<p><code>RasterUtility::RasterUtility</code> and <code>RasterUtility::Core</code> remain available. In STATIC builds, both select the complete bundled archive. <code>RasterUtility::Adapters</code> and <code>find_package(RasterUtilityAdapters)</code> also remain available; in STATIC packages the adapter target refers to that same archive. All existing interface and convenience overloads keep their signatures. In SHARED builds convenience overloads are compiled from the optional adapter sources, alongside the consumer&#x27;s dependencies.</p>
+<h2 id="build-and-package">Build and package</h2>
+<pre><code># Complete bundled static distribution, tests and examples.
+python scripts/dev.py configure --preset release
+python scripts/dev.py build --preset release
+python scripts/verify_packages.py --build-dir build/release --build-type Release
+
+# Shared core, plus locally compiled default adapters for integration tests.
+python scripts/dev.py configure --preset release-shared
+python scripts/dev.py build --preset release-shared
+python scripts/verify_packages.py --build-dir build/release-shared --build-type Release
+
+# Offline shared core only: no backend or test dependency downloads.
+python scripts/dev.py configure --preset core
+python scripts/dev.py build --preset core
+python scripts/dev.py package --preset core</code></pre>
+<p>Set <code>-DRASTERUTILITY_DISTRIBUTION=STATIC</code> or <code>SHARED</code> when using CMake directly. <code>BUILD_SHARED_LIBS</code> does not override this explicit choice or change private backend build types. The legacy <code>RASTERUTILITY_BUILD_ADAPTERS</code> option controls local adapter compilation in SHARED builds; STATIC always includes default adapters. Disable both <code>RASTERUTILITY_BUILD_TESTS</code> and <code>RASTERUTILITY_BUILD_INTEGRATION_TESTS</code>, plus examples and adapters, for a dependency-free SHARED configure. Core unit tests alone require Catch2.</p>
+<p>CPack creates <code>RasterUtility-0.1.0-&lt;system&gt;-&lt;architecture&gt;-Release-STATIC.zip</code> or <code>...-SHARED.zip</code>. The shared build also produces <code>RasterUtility-0.1.0-AdapterSources.zip</code>, which is independent of platform and architecture. iOS binary names distinguish device and simulator. Packages contain revision/version metadata; set <code>RASTERUTILITY_SOURCE_COMMIT</code> for local release builds (CI supplies <code>GITHUB_SHA</code>).</p>
+<p><code>verify_packages.py</code> inspects package contents and builds consumers from extracted packages in separate prefixes. It runs custom adapters against the core; STATIC additionally verifies that changing a backend archive refreshes the bundle, and links the single archive directly without imported backend targets. SHARED compiles the distributed adapter sources against dependencies owned by the consumer, then runs the original image pipeline. Mobile checks pass <code>--build-only</code> with the target toolchain arguments and establish compile/link compatibility.</p>
+<p>For directory installs use <code>python scripts/dev.py install --preset release</code> or <code>release-shared</code>. Use fresh prefixes when changing variants; installation does not remove old libraries. STATIC and SHARED packages define the same CMake target names and should be consumed from separate prefixes. Do not load both variants into one application.</p>
+<h2 id="consume-the-static-bundle">Consume the static bundle</h2>
+<p>Extract the STATIC package and set <code>CMAKE_PREFIX_PATH</code> to that directory:</p>
+<pre><code>find_package(RasterUtility 0.1 CONFIG REQUIRED)
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE RasterUtility::RasterUtility)</code></pre>
+<p>Include <code>&lt;rasterutility/adapters.hpp&gt;</code> for calls such as <code>decode(bytes)</code>, <code>resize(image, size)</code> and <code>rasterize_svg(svg, size)</code>. Only one library archive is needed. Existing consumers can continue finding <code>RasterUtilityAdapters</code> and linking <code>RasterUtility::Adapters</code>.</p>
+<p>Without CMake, add <code>include/</code>, enable C++20 and link <code>lib/rasterutility.lib</code> or <code>lib/librasterutility.a</code> plus the toolchain&#x27;s normal system/runtime libraries. No WebP, LunaSVG, PlutoVG, SharpYUV or stb include paths or libraries are required.</p>
+<h2 id="consume-the-shared-core-with-application-adapters">Consume the shared core with application adapters</h2>
+<pre><code>find_package(RasterUtility 0.1 CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE RasterUtility::Core)</code></pre>
+<p>Include <code>&lt;rasterutility/raster_utility.hpp&gt;</code> and implement <code>IImageDecoder</code>, <code>IImageResizer</code>, <code>IWebPEncoder</code> and/or <code>ISvgRenderer</code> as needed. Call <code>decode(my_decoder, bytes)</code> or <code>resize(my_resizer, image, size)</code>. Cropping and image storage need no adapters. Follow the <a href="API.md#adapter-interfaces-and-explicit-injection">interface contracts</a>, including limits before allocation, RGBA ownership, filter behavior, SVG fitting, WebP options, errors and concurrency.</p>
+<h2 id="compile-the-optional-default-adapters">Compile the optional default adapters</h2>
+<p>Extract AdapterSources into the same prefix as SHARED, or add both prefixes to <code>CMAKE_PREFIX_PATH</code>. Your project obtains its own dependencies before calling the helper:</p>
+<pre><code>find_package(RasterUtilityAdapters 0.1 CONFIG REQUIRED)
+
+# These packages are selected and installed by your project.
+find_package(WebP CONFIG REQUIRED)
+find_package(lunasvg CONFIG REQUIRED)
+find_path(STB_INCLUDE_DIR stb_image.h REQUIRED)
+find_path(STB_RESIZE_INCLUDE_DIR stb_image_resize2.h REQUIRED)
+
+rasterutility_add_default_adapters(my_adapters
+    WEBP_TARGET WebP::webp
+    LUNASVG_TARGET lunasvg::lunasvg
+    STB_INCLUDE_DIR &quot;${STB_INCLUDE_DIR}&quot;
+    STB_RESIZE_INCLUDE_DIR &quot;${STB_RESIZE_INCLUDE_DIR}&quot;)
+target_link_libraries(my_app PRIVATE RasterUtility::Adapters)</code></pre>
+<p>The helper compiles a consumer-owned static target <code>my_adapters</code> and defines the compatibility alias <code>RasterUtility::Adapters</code>. It never calls FetchContent or find_package for a backend and accepts other dependency target names. Your targets must supply their transitive link requirements. Configure LunaSVG with <code>LUNASVG_DISABLE_LOAD_SYSTEM_FONTS=ON</code> and <code>LUNASVG_DISABLE_EXTERNAL_RESOURCES=ON</code> to retain the documented headless behavior. The pinned revisions in <code>THIRD_PARTY_NOTICES.md</code> are the tested implementations; alternative versions may change output. The source-only package includes no upstream code or backend binaries. The consumer handles backend licenses and deployment.</p>
+<p><code>tests/consumer/Backends.cmake</code> demonstrates dependency management in an independent consumer. For source integration, <code>add_subdirectory(path/to/RasterUtility)</code> exposes the same library targets; select the distribution before adding the directory. Adapter sources can also be compiled manually using their local validation header and the public RasterUtility headers.</p>
+<h2 id="tests-and-supported-platforms">Tests and supported platforms</h2>
+<p><code>rasterutility_tests</code> contains core unit tests using custom adapters. <code>rasterutility_integration_tests</code> separately owns codec/pipeline fixtures and links the provided default implementations. <code>rasterutility_golden_tests</code> checks unchanged diagnostic and artwork reference images. Catch2 and all test/backing libraries are private to these build targets and are never installed. SHARED integration tests build default adapters locally without adding dependencies to the shared core.</p>
+<p>Both distributions support Windows, Linux, macOS, Android ARM64/x86_64 (API 24+) and iOS ARM64 device/simulator (iOS 15+). Append <code>-shared</code> to the existing desktop or mobile preset for the shared variant. Mobile presets disable both test targets and examples. Android uses the NDK and a consistent libc++ selection. iOS uses the selected Xcode SDK. Match architecture, compiler ABI, configuration and C++ runtime across the core, adapters and application. Local bundled builds were verified with Clang 20 and MSVC 19.44; MSVC 19.51 currently hits an upstream PlutoVG optimizer error (see VALIDATION.md). This C++ API uses STL values and exceptions and is not a stable cross-toolchain C ABI.</p>
+<p>Windows DLL consumers receive <code>RASTERUTILITY_SHARED</code> through the exported target; manual consumers must define it. Deploy <code>bin/rasterutility.dll</code> beside the executable or on PATH. Linux/macOS consumers must deploy the library and configure their runtime search paths. iOS applications must embed and sign the shared dylib under the application&#x27;s normal Xcode signing process; these unsigned SDK archives do not provide application signing, Swift/JNI bindings, or an XCFramework. Build verification alone does not establish device runtime behavior.</p>
+<p>For cross compilation, <code>verify_install.py --build-only</code> adds package prefixes to <code>CMAKE_FIND_ROOT_PATH</code>; extra <code>--cmake-arg=-DNAME=VALUE</code> arguments select the toolchain, ABI and SDK. <code>verify_packages.py</code> forwards the same arguments. Dependency source overrides such as <code>FETCHCONTENT_SOURCE_DIR_WEBP</code> allow disconnected builds using checkouts at the pinned revisions, including LunaSVG&#x27;s populated PlutoVG submodule.</p>
+<h2 id="ci-and-publication-to-the-release-repository">CI and publication to the release repository</h2>
+<p><code>.github/workflows/ci.yml</code> builds and tests both distributions on Windows, Linux and macOS, checks offline shared-core builds, enforces coverage, and cross-compiles/packages/links both variants for both Android ABIs and both iOS targets. The source helper is exercised by relocated shared consumers. CI uploads binary packages and the optional adapter-source archive.</p>
+<p><code>.github/workflows/release.yml</code> runs the entire CI workflow for a <code>v&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt;</code> tag, then validates all fourteen binary packages plus AdapterSources. <code>scripts/prepare_release.py</code> rejects missing variants/platforms, duplicate binaries, Debug builds, mismatched versions/revisions and differing adapter-source contents. It writes <code>release-manifest.json</code> and <code>SHA256SUMS</code>. Publication creates a draft in the configured release repository and uploads validated assets. <code>verify_release.py</code> checks the hosted inventory, downloads every asset and compares its hash before publication; it then verifies the published state and inventory.</p>
+<p>Configure the source repository variable <code>RASTERUTILITY_RELEASE_REPOSITORY</code> as <code>owner/release-repository</code> and secret <code>RASTERUTILITY_RELEASE_TOKEN</code> as a token allowed to create releases and upload assets there. The destination must already exist and have an initial commit. The tag version must match <code>project(... VERSION ...)</code>. The upload step alone receives the destination credential. The workflow can also be dispatched against an existing version tag. Existing published tags are not overwritten; a failed draft can be inspected before retrying.</p>
+<p>Local builds and validation do not publish anything. See <a href="../VALIDATION.md">VALIDATION.md</a> for observed checks and remaining hosted/device verification.</p></main></body></html>

@@ -1,0 +1,277 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 0,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "host",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "RASTERUTILITY_DISTRIBUTION": "STATIC"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "coverage",
+      "inherits": "debug",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "RASTERUTILITY_COVERAGE": "ON"
+      }
+    },
+    {
+      "name": "coverage-windows",
+      "inherits": "debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "RASTERUTILITY_COVERAGE": "ON"
+      }
+    },
+    {
+      "name": "mobile",
+      "inherits": "host",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "RASTERUTILITY_BUILD_TESTS": "OFF",
+        "RASTERUTILITY_BUILD_EXAMPLES": "OFF",
+        "BUILD_TESTING": "OFF",
+        "RASTERUTILITY_BUILD_INTEGRATION_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "android-arm64",
+      "inherits": "mobile",
+      "toolchainFile": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
+      "cacheVariables": {
+        "ANDROID_ABI": "arm64-v8a",
+        "ANDROID_PLATFORM": "android-24",
+        "ANDROID_STL": "c++_static"
+      }
+    },
+    {
+      "name": "android-x64",
+      "inherits": "android-arm64",
+      "cacheVariables": {
+        "ANDROID_ABI": "x86_64"
+      }
+    },
+    {
+      "name": "ios-arm64",
+      "inherits": "mobile",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphoneos",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "15.0",
+        "CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED": "NO"
+      }
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "ios-arm64",
+      "cacheVariables": {
+        "CMAKE_OSX_SYSROOT": "iphonesimulator",
+        "CMAKE_OSX_ARCHITECTURES": "arm64"
+      }
+    },
+    {
+      "name": "core",
+      "inherits": "release",
+      "cacheVariables": {
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF",
+        "RASTERUTILITY_BUILD_TESTS": "OFF",
+        "RASTERUTILITY_BUILD_EXAMPLES": "OFF",
+        "BUILD_TESTING": "OFF",
+        "FETCHCONTENT_FULLY_DISCONNECTED": "ON",
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_INTEGRATION_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "debug-shared",
+      "inherits": "debug",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    },
+    {
+      "name": "release-shared",
+      "inherits": "release",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    },
+    {
+      "name": "android-arm64-shared",
+      "inherits": "android-arm64",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    },
+    {
+      "name": "android-x64-shared",
+      "inherits": "android-x64",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    },
+    {
+      "name": "ios-arm64-shared",
+      "inherits": "ios-arm64",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    },
+    {
+      "name": "ios-simulator-shared",
+      "inherits": "ios-simulator",
+      "cacheVariables": {
+        "RASTERUTILITY_DISTRIBUTION": "SHARED",
+        "RASTERUTILITY_BUILD_ADAPTERS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "coverage",
+      "configurePreset": "coverage"
+    },
+    {
+      "name": "coverage-windows",
+      "configurePreset": "coverage-windows"
+    },
+    {
+      "name": "android-arm64",
+      "configurePreset": "android-arm64"
+    },
+    {
+      "name": "android-x64",
+      "configurePreset": "android-x64"
+    },
+    {
+      "name": "ios-arm64",
+      "configurePreset": "ios-arm64"
+    },
+    {
+      "name": "ios-simulator",
+      "configurePreset": "ios-simulator"
+    },
+    {
+      "name": "core",
+      "configurePreset": "core"
+    },
+    {
+      "name": "debug-shared",
+      "configurePreset": "debug-shared"
+    },
+    {
+      "name": "release-shared",
+      "configurePreset": "release-shared"
+    },
+    {
+      "name": "android-arm64-shared",
+      "configurePreset": "android-arm64-shared"
+    },
+    {
+      "name": "android-x64-shared",
+      "configurePreset": "android-x64-shared"
+    },
+    {
+      "name": "ios-arm64-shared",
+      "configurePreset": "ios-arm64-shared"
+    },
+    {
+      "name": "ios-simulator-shared",
+      "configurePreset": "ios-simulator-shared"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "coverage",
+      "configurePreset": "coverage",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "coverage-windows",
+      "configurePreset": "coverage-windows",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "debug-shared",
+      "configurePreset": "debug-shared",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release-shared",
+      "configurePreset": "release-shared",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

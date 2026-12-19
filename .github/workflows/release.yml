@@ -1,0 +1,70 @@
+# Copyright 2026 Ed Arvelaez
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Publish distributions
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a version tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$REF_TYPE" = tag
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  # Releases use the entire normal CI gate, including coverage and all platforms.
+  checks:
+    needs: validate-tag
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_REPOSITORY: ${{ vars.RASTERUTILITY_RELEASE_REPOSITORY }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-packages-*
+          path: build/downloads
+      - run: >-
+          python scripts/prepare_release.py --input build/downloads --output build/release-assets
+          --tag "$RELEASE_TAG" --source-commit "$GITHUB_SHA"
+      - name: Publish validated assets to the release repository
+        env:
+          GH_TOKEN: ${{ secrets.RASTERUTILITY_RELEASE_TOKEN }}
+        run: |
+          test -n "$RELEASE_REPOSITORY"
+          test -n "$GH_TOKEN"
+          gh release create "$RELEASE_TAG" --repo "$RELEASE_REPOSITORY" --draft \
+            --title "RasterUtility $RELEASE_TAG" \
+            --notes "Static bundles, dependency-free shared cores, and optional default adapter sources. Source commit: $GITHUB_SHA. See release-manifest.json and SHA256SUMS."
+          gh release upload "$RELEASE_TAG" build/release-assets/* --repo "$RELEASE_REPOSITORY"
+          python scripts/verify_release.py --repository "$RELEASE_REPOSITORY" --tag "$RELEASE_TAG" --assets-dir build/release-assets --draft
+          gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPOSITORY" --draft=false
+          python scripts/verify_release.py --repository "$RELEASE_REPOSITORY" --tag "$RELEASE_TAG" --assets-dir build/release-assets --metadata-only
